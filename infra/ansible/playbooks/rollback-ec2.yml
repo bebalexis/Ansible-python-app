@@ -1,0 +1,19 @@
+---
+- name: Rollback container to previous tag
+  hosts: all
+  become: true
+  vars:
+    container_name: my-python-app
+    previous_image: ""
+  tasks:
+    - name: Pull previous image
+      community.docker.docker_image:
+        name: "{{ previous_image.split(':')[0] }}"
+        tag: "{{ previous_image.split(':')[-1] }}"
+        source: pull
+    - name: Replace container with previous image
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ previous_image }}"
+        state: started
+        restart_policy: unless-stopped

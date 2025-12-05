@@ -1,0 +1,36 @@
+---
+- name: Deploy my-python-app to EC2 (pull image & run container)
+  hosts: all
+  become: true
+  vars:
+    container_name: my-python-app
+    port_host: 5000
+    port_container: 5000
+    env_vars: {}
+  tasks:
+    - name: Login to ECR (if using AWS creds)
+      shell: |
+        aws ecr get-login-password --region {{ lookup('env','AWS_REGION') | default('us-east-1') }} | docker login --username AWS --password-stdin {{ lookup('env','ECR_ACCOUNT') }}.dkr.ecr.{{ lookup('env','AWS_REGION') | default('us-east-1') }}.amazonaws.com
+      register: ecr_login
+      failed_when: false
+      changed_when: "'Login Succeeded' in ecr_login.stdout"
+    - name: Pull image from registry
+      community.docker.docker_image:
+        name: "{{ image_uri.split(':')[0] }}"
+        tag: "{{ image_uri.split(':')[-1] }}"
+        source: pull
+    - name: Stop existing container (if exists)
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        state: absent
+        force_kill: true
+      ignore_errors: true
+    - name: Start container (detached)
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_uri }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "{{ port_host }}:{{ port_container }}"
+        env: "{{ env_vars }}"

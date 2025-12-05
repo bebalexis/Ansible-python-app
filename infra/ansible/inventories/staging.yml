@@ -1,0 +1,6 @@
+all:
+  hosts:
+    ec2-staging-1:
+      ansible_host: 3.12.34.56
+      ansible_user: ubuntu
+      ansible_ssh_private_key_file: "{{ lookup('env','EC2_SSH_KEY') }}"
